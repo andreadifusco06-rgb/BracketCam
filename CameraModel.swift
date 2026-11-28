@@ -251,8 +251,8 @@ final class CameraModel: NSObject, ObservableObject {
         ]
 
         if saveHEIF,
-           output.availablePhotoCodecTypes.contains(.heic) {
-            processedFormat[AVVideoCodecKey] = AVVideoCodecType.heic
+                      output.availablePhotoCodecTypes.contains(.hevc) {
+            processedFormat[AVVideoCodecKey] = AVVideoCodecType.hevc
         }
 
         let settings = AVCapturePhotoBracketSettings(
