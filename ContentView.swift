@@ -218,7 +218,7 @@ struct ContentView: View {
             return "0,5x"
         }
 
-        return "\(factor.formatted(.number.precision(.fractionLength(0))))x"
+               return String(format: "%.0fx", Double(factor))
     }
 }
 
