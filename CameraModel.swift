@@ -27,10 +27,15 @@ final class CameraModel: NSObject, ObservableObject {
 
     @Published var zoomFactor: CGFloat = 1.0
     @Published var availableZoomFactors: [CGFloat] = [1.0]
+    @Published var minZoom: CGFloat = 1.0
+    @Published var maxZoom: CGFloat = 1.0
 
     @Published var selectedLens = "1x"
 
     private var isConfigured = false
+
+    // Fattore del dispositivo che corrisponde a "1x" sullo schermo
+    private var baseZoom: CGFloat = 1.0
 
     // MARK: - Avvio fotocamera
 
@@ -105,29 +110,39 @@ final class CameraModel: NSObject, ObservableObject {
     private func updateZoomOptions() {
         guard let dev = device else { return }
 
-        let minZoom = dev.minAvailableVideoZoomFactor
-        let maxZoom = min(dev.maxAvailableVideoZoomFactor, 10.0)
-
-        let presets: [CGFloat] = [0.5, 1.0, 2.0, 5.0]
-
-        availableZoomFactors = presets.filter {
-            $0 >= minZoom && $0 <= maxZoom
+        let switchOvers = dev.virtualDeviceSwitchOverVideoZoomFactors.map {
+            CGFloat($0.doubleValue)
         }
 
-        if availableZoomFactors.isEmpty {
-            availableZoomFactors = [minZoom]
-        }
+        // Nelle fotocamere con ultra-grandangolo il fattore 1.0 è lo 0,5x:
+        // l'obiettivo principale inizia al primo punto di cambio.
+        let hasUltraWide =
+            dev.deviceType == .builtInTripleCamera ||
+            dev.deviceType == .builtInDualWideCamera
 
-        zoomFactor = min(max(dev.videoZoomFactor, minZoom), maxZoom)
-        updateSelectedLens()
+        baseZoom = hasUltraWide ? (switchOvers.first ?? 1.0) : 1.0
+
+        minZoom = dev.minAvailableVideoZoomFactor / baseZoom
+        maxZoom = min(dev.maxAvailableVideoZoomFactor / baseZoom, 10.0)
+
+        // 0,5x, 1x, 2x più l'eventuale teleobiettivo
+        let lensFactors = switchOvers.map { $0 / baseZoom }
+        let presets = Set([0.5, 1.0, 2.0] + lensFactors)
+
+        availableZoomFactors = presets
+            .filter { $0 >= minZoom - 0.01 && $0 <= maxZoom + 0.01 }
+            .sorted()
+
+        // Si parte dall'obiettivo principale
+        setZoom(1.0)
     }
 
     func setZoom(_ factor: CGFloat) {
         guard let dev = device, !busy else { return }
 
         let safeFactor = min(
-            max(factor, dev.minAvailableVideoZoomFactor),
-            min(dev.maxAvailableVideoZoomFactor, 10.0)
+            max(factor * baseZoom, dev.minAvailableVideoZoomFactor),
+            min(dev.maxAvailableVideoZoomFactor, maxZoom * baseZoom)
         )
 
         do {
@@ -137,7 +152,7 @@ final class CameraModel: NSObject, ObservableObject {
 
             dev.unlockForConfiguration()
 
-            zoomFactor = safeFactor
+            zoomFactor = safeFactor / baseZoom
             updateSelectedLens()
 
         } catch {

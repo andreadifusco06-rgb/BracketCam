@@ -10,6 +10,7 @@ final class HorizonManager: ObservableObject {
     @Published var roll: Double = 0
     @Published var tilt: Double = 0
     @Published var isLevel = false
+    @Published var isFlat = false
 
     // Quarti di giro del telefono: 0 verticale, 1 e -1 orizzontale
     @Published var quarter = 0
@@ -23,12 +24,28 @@ final class HorizonManager: ObservableObject {
         }
     }
 
-    private func update(x: Double, y: Double) {
+    // Gravità filtrata, per ignorare i tremolii della mano
+    private var smoothX: Double = 0
+    private var smoothY: Double = -1
+
+    // Più basso = livella più stabile ma più lenta
+    private let smoothing = 0.12
+
+    private func update(x rawX: Double, y rawY: Double) {
+        smoothX += smoothing * (rawX - smoothX)
+        smoothY += smoothing * (rawY - smoothY)
+
+        let x = smoothX
+        let y = smoothY
+
         // Telefono quasi in piano: si mantiene l'ultimo orientamento
-        guard (x * x + y * y).squareRoot() > 0.35 else {
+        guard (x * x + y * y).squareRoot() > 0.45 else {
+            isFlat = true
             isLevel = false
             return
         }
+
+        isFlat = false
 
         let angle = -atan2(x, -y)
         let step = Double.pi / 2
@@ -39,9 +56,15 @@ final class HorizonManager: ObservableObject {
             quarter = Int((angle / step).rounded())
         }
 
-        roll = angle
-        tilt = remainder(angle, step)
-        isLevel = abs(tilt) < 0.025
+        let deviation = remainder(angle, step)
+
+        // Diventa verde entro 1,5 gradi e lo resta fino a 2,5
+        let tolerance = (isLevel ? 2.5 : 1.5) * .pi / 180
+        isLevel = abs(deviation) < tolerance
+
+        // Quando è in bolla la linea si ferma perfettamente dritta
+        tilt = isLevel ? 0 : deviation
+        roll = isLevel ? angle - deviation : angle
     }
 
     private let motionManager = CMMotionManager()

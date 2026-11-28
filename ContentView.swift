@@ -48,7 +48,7 @@ struct ContentView: View {
             }
 
             // Livella elettronica
-            if showLevel {
+            if showLevel && !motion.isFlat {
                 HorizonOverlay(
                     angle: motion.roll,
                     tilt: motion.tilt,
@@ -162,9 +162,7 @@ struct ContentView: View {
                             get: { Double(cam.zoomFactor) },
                             set: { cam.setZoom(CGFloat($0)) }
                         ),
-                        in: 1.0...max(1.01, Double(
-                            cam.availableZoomFactors.last ?? 5.0
-                        ))
+                        in: Double(cam.minZoom)...Double(max(cam.maxZoom, cam.minZoom + 0.01))
                     )
                     .tint(.yellow)
 
@@ -228,11 +226,11 @@ struct ContentView: View {
     }
 
     private func zoomLabel(_ factor: CGFloat) -> String {
-        if factor == 0.5 {
-            return "0,5x"
-        }
+        let value = Double(factor)
+        let isWhole = abs(value - value.rounded()) < 0.05
+        let text = String(format: isWhole ? "%.0f" : "%.1f", value)
 
-               return String(format: "%.0fx", Double(factor))
+        return text.replacingOccurrences(of: ".", with: ",") + "x"
     }
 }
 
