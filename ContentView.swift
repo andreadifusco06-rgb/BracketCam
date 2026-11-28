@@ -49,7 +49,11 @@ struct ContentView: View {
 
             // Livella elettronica
             if showLevel {
-                HorizonOverlay(angle: motion.roll)
+                HorizonOverlay(
+                    angle: motion.roll,
+                    tilt: motion.tilt,
+                    isLevel: motion.isLevel
+                )
                     .ignoresSafeArea()
                     .allowsHitTesting(false)
             }
@@ -69,6 +73,7 @@ struct ContentView: View {
                         showGrid.toggle()
                     } label: {
                         Image(systemName: "grid")
+                            .rotationEffect(iconAngle)
                             .font(.system(size: 19))
                             .foregroundStyle(showGrid ? .yellow : .white)
                             .padding(10)
@@ -79,6 +84,7 @@ struct ContentView: View {
                         showLevel.toggle()
                     } label: {
                         Image(systemName: "level")
+                            .rotationEffect(iconAngle)
                             .font(.system(size: 19))
                             .foregroundStyle(showLevel ? .yellow : .white)
                             .padding(10)
@@ -89,6 +95,7 @@ struct ContentView: View {
                         showSettings = true
                     } label: {
                         Image(systemName: "gearshape.fill")
+                            .rotationEffect(iconAngle)
                             .font(.system(size: 19))
                             .foregroundStyle(.white)
                             .padding(10)
@@ -114,8 +121,9 @@ struct ContentView: View {
                     Image(uiImage: image)
                         .resizable()
                         .scaledToFit()
-                        .frame(height: 75)
+                        .frame(width: 75, height: 75)
                         .clipShape(RoundedRectangle(cornerRadius: 9))
+                        .rotationEffect(iconAngle)
                         .padding(.bottom, 12)
                 }
 
@@ -132,6 +140,7 @@ struct ContentView: View {
                                     ? .yellow
                                     : .white
                                 )
+                                .rotationEffect(iconAngle)
                                 .frame(width: 42, height: 42)
                                 .background(
                                     .black.opacity(0.65),
@@ -183,7 +192,7 @@ struct ContentView: View {
 
                 // Pulsante di scatto
                 Button {
-                    cam.capture()
+                    cam.capture(orientation: motion.captureOrientation)
                 } label: {
                     ZStack {
                         Circle()
@@ -211,6 +220,11 @@ struct ContentView: View {
             )
             .presentationDetents([.medium, .large])
         }
+    }
+
+    // Rotazione di icone ed etichette quando il telefono è in orizzontale
+    private var iconAngle: Angle {
+        .degrees(Double(motion.quarter) * 90)
     }
 
     private func zoomLabel(_ factor: CGFloat) -> String {
@@ -253,16 +267,14 @@ struct CameraGrid: View {
 struct HorizonOverlay: View {
 
     let angle: Double
+    let tilt: Double
+    let isLevel: Bool
 
     var body: some View {
         GeometryReader { geometry in
-            let isLevel = abs(angle) < 0.025
-
-            VStack {
-                Spacer()
-
+            VStack(spacing: 7) {
                 Rectangle()
-                    .fill(isLevel ? .green : .yellow)
+                    .fill(isLevel ? Color.green : Color.yellow)
                     .frame(height: 1.5)
                     .overlay {
                         HStack(spacing: 0) {
@@ -277,17 +289,17 @@ struct HorizonOverlay: View {
                                 .frame(width: 35, height: 3)
                         }
                     }
-                    .rotationEffect(.radians(angle))
-                    .frame(width: geometry.size.width * 0.72)
 
-                Text(isLevel ? "LIVELLATO" : "\(Int(angle * 180 / .pi))°")
+                Text(isLevel ? "LIVELLATO" : "\(Int((tilt * 180 / .pi).rounded()))°")
                     .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(isLevel ? .green : .yellow)
-                    .padding(.top, 7)
-
-                Spacer()
+                    .foregroundStyle(isLevel ? Color.green : Color.yellow)
             }
-            .frame(maxWidth: .infinity)
+            .frame(width: geometry.size.width * 0.72)
+            .rotationEffect(.radians(angle))
+            .position(
+                x: geometry.size.width / 2,
+                y: geometry.size.height / 2
+            )
         }
     }
 }

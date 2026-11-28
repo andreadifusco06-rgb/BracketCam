@@ -167,18 +167,10 @@ final class CameraModel: NSObject, ObservableObject {
             try dev.lockForConfiguration()
 
             if lock {
+                // Blocca i valori attuali. I guadagni personalizzati fanno
+                // crashare le fotocamere virtuali (doppia o tripla).
                 if dev.isWhiteBalanceModeSupported(.locked) {
-                    var gains = dev.deviceWhiteBalanceGains
-                    let maxGain = dev.maxWhiteBalanceGain
-
-                    gains.redGain = min(max(gains.redGain, 1), maxGain)
-                    gains.greenGain = min(max(gains.greenGain, 1), maxGain)
-                    gains.blueGain = min(max(gains.blueGain, 1), maxGain)
-
-                    dev.setWhiteBalanceModeLocked(
-                        with: gains,
-                        completionHandler: nil
-                    )
+                    dev.whiteBalanceMode = .locked
                 }
             } else if dev.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) {
                 dev.whiteBalanceMode = .continuousAutoWhiteBalance
@@ -200,13 +192,9 @@ final class CameraModel: NSObject, ObservableObject {
             try dev.lockForConfiguration()
 
             if lock {
+                // Come sopra: niente posizione della lente personalizzata.
                 if dev.isFocusModeSupported(.locked) {
-                    let position = dev.lensPosition
-
-                    dev.setFocusModeLocked(
-                        lensPosition: position,
-                        completionHandler: nil
-                    )
+                    dev.focusMode = .locked
                 }
             } else if dev.isFocusModeSupported(.continuousAutoFocus) {
                 dev.focusMode = .continuousAutoFocus
@@ -221,7 +209,7 @@ final class CameraModel: NSObject, ObservableObject {
 
     // MARK: - Scatto HDR AEB
 
-    func capture() {
+    func capture(orientation: AVCaptureVideoOrientation) {
         guard !busy, let dev = device, isConfigured else {
             return
         }
@@ -270,6 +258,12 @@ final class CameraModel: NSObject, ObservableObject {
 
         setFocusLock(true)
         setWhiteBalanceLock(true)
+
+        // Orienta la foto secondo come si tiene il telefono
+        if let connection = output.connection(with: .video),
+           connection.isVideoOrientationSupported {
+            connection.videoOrientation = orientation
+        }
 
         output.capturePhoto(
             with: settings,
