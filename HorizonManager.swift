@@ -49,8 +49,4 @@ final class HorizonManager: ObservableObject {
     func stop() {
         motionManager.stopDeviceMotionUpdates()
     }
-
-    deinit {
-        motionManager.stopDeviceMotionUpdates()
-    }
 }

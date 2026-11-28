@@ -16,6 +16,10 @@ targets:
       - FusionLegacy.swift
       - FusionCore.swift
       - HDRPipeline.swift
+      - CameraSettings.swift
+      - CameraSettingsView.swift
+      - HorizonManager.swift
+      - Assets.xcassets
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: it.bracketcam.personal
@@ -25,3 +29,5 @@ targets:
         INFOPLIST_KEY_NSCameraUsageDescription: "Serve per scattare le foto"
         INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Serve per salvare le foto"
         TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
